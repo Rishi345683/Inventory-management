@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Inventory & Cart</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        h2 { text-align: center; }
+        #items-container, #cart-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+        .item-card, .cart-card {
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px;
+            width: 200px;
+            text-align: center;
+            box-shadow: 2px 2px 6px #aaa;
+        }
+        .item-card img, .cart-card img {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            margin-bottom: 10px;
+        }
+        button {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        button:hover { background-color: #218838; }
+        .remove-btn { background-color: #dc3545; }
+        .remove-btn:hover { background-color: #c82333; }
+    </style>
+</head>
+<body>
+    <h2>Inventory</h2>
+    <div id="items-container"></div>
+
+    <h2>My Cart</h2>
+    <div id="cart-container"></div>
+    <p style="text-align:center;"><strong>Total: ₹<span id="totalPrice">0</span></strong></p>
+
+    <script>
+        let cartItems = [];
+        let total = 0;
+
+        // Load inventory items
+        function loadInventory() {
+            fetch('http://localhost:8080/items/all')
+                .then(res => res.json())
+                .then(data => {
+                    const container = document.getElementById('items-container');
+                    container.innerHTML = "";
+                    data.forEach(item => {
+                        container.innerHTML += `
+                            <div class="item-card">
+                                <h3>${item.name}</h3>
+                                <img src="${item.imageUrl}" alt="${item.name}"/>
+                                <p>Price: ₹${item.price}</p>
+                                <p>Quantity: ${item.quantity}</p>
+                                <input type="number" id="qty-${item.id}" value="1" min="1" max="${item.quantity}">
+                                <br>
+                                <button onclick="addToCart(${item.id})">Add to Cart</button>
+                            </div>
+                        `;
+                    });
+                });
+        }
+
+        // Load cart items
+        function loadCart() {
+            fetch('http://localhost:8080/cart/all')
+                .then(res => res.json())
+                .then(data => {
+                    cartItems = data;
+                    const container = document.getElementById('cart-container');
+                    container.innerHTML = "";
+                    total = 0;
+
+                    cartItems.forEach(item => {
+                        const subtotal = item.price * item.quantity;
+                        total += subtotal;
+
+                        container.innerHTML += `
+                            <div class="cart-card">
+                                <h4>${item.name}</h4>
+                                <img src="${item.imageUrl ? item.imageUrl : ''}" alt="${item.name}">
+                                <p>Price: ₹${item.price}</p>
+                                <p>Quantity: ${item.quantity}</p>
+                                <p>Subtotal: ₹${subtotal}</p>
+                                <button class="remove-btn" onclick="removeItem(${item.itemId})">Remove</button>
+                            </div>
+                        `;
+                    });
+
+                    document.getElementById('totalPrice').innerText = total;
+                });
+        }
+
+        // Add item to cart
+        function addToCart(itemId) {
+            const qty = document.getElementById(`qty-${itemId}`).value;
+            fetch(`http://localhost:8080/cart/add?itemId=${itemId}&quantity=${qty}`, { method: 'POST' })
+                .then(res => res.text())
+                .then(msg => {
+                    alert(msg);
+                    loadInventory();  // update stock
+                    loadCart();       // update cart in-place
+                })
+                .catch(err => console.error(err));
+        }
+
+        // Remove item from cart
+        function removeItem(itemId) {
+            fetch(`http://localhost:8080/cart/remove?itemId=${itemId}`, { method: 'DELETE' })
+                .then(res => res.text())
+                .then(msg => {
+                    alert(msg);
+                    loadInventory();  // update stock
+                    loadCart();       // update cart in-place
+                });
+        }
+
+        // Initial load
+        window.onload = () => {
+            loadInventory();
+            loadCart();
+        };
+    </script>
+</body>
+</html>

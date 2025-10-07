@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Cart</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        h2 { text-align: center; }
+        #cart-container { max-width: 800px; margin: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ccc; padding: 10px; text-align: center; }
+        th { background-color: #f2f2f2; }
+        button {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        button:hover { background-color: #c82333; }
+    </style>
+</head>
+<body>
+    <h2>My Cart</h2>
+    <div id="cart-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Item Name</th>
+                    <th>Price (₹)</th>
+                    <th>Quantity</th>
+                    <th>Subtotal (₹)</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="cart-body">
+                <!-- Cart items will be injected here -->
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="3" style="text-align:right;"><strong>Total:</strong></td>
+                    <td colspan="2" id="totalPrice">₹0</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <script>
+        let cartItems = [];
+        let total = 0;
+
+        function loadCart() {
+            fetch('http://localhost:8080/cart/all')
+                .then(res => res.json())
+                .then(data => {
+                    cartItems = data;
+                    const tbody = document.getElementById('cart-body');
+                    tbody.innerHTML = '';
+                    total = 0;
+
+                    cartItems.forEach(item => {
+                        const subtotal = item.price * item.quantity;
+                        total += subtotal;
+
+                        tbody.innerHTML += `
+                            <tr>
+                                <td>${item.name}</td>
+                                <td>${item.price}</td>
+                                <td>${item.quantity}</td>
+                                <td>${subtotal}</td>
+                                <td><button onclick="removeItem(${item.itemId})">Remove</button></td>
+                            </tr>
+                        `;
+                    });
+
+                    document.getElementById('totalPrice').innerText = `₹${total}`;
+                });
+        }
+
+        function removeItem(itemId) {
+            fetch(`http://localhost:8080/cart/remove?itemId=${itemId}`, { method: 'DELETE' })
+                .then(res => res.text())
+                .then(msg => {
+                    alert(msg);
+                    loadCart(); // Refresh cart
+                })
+                .catch(err => console.error(err));
+        }
+
+        window.onload = loadCart;
+    </script>
+</body>
+</html>
